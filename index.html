@@ -145,18 +145,22 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .pill.min{background:var(--yellow-soft);color:var(--yellow)}
 .pill.behind{background:var(--red-soft);color:var(--red)}
 
-/* Splits */
+/* 4-Day Cycle Strip */
 .splits{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.sp{border-radius:9px;padding:7px 4px;text-align:center;font-size:.72rem;font-weight:700;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.sp{border-radius:9px;padding:7px 4px;text-align:center;font-size:.7rem;font-weight:700;background:var(--surface-2);color:var(--muted);border:1px solid var(--line);line-height:1.2}
+.sp small{display:block;font-family:var(--mono);font-size:.62rem;opacity:.75;font-weight:600}
 .sp.on{background:var(--green-soft);color:var(--green);border-color:rgba(52,211,153,.35)}
+.sp.next{border-style:dashed;border-color:var(--accent-hi);color:var(--accent-hi);background:var(--accent-soft)}
 .sp.on::before{content:"✓ "}
 
 /* Split picker & Workout */
-.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.chip{border:1.5px solid var(--line);background:var(--surface-2);border-radius:11px;padding:11px 8px;font-weight:700;font-family:var(--display);font-size:.88rem;min-height:46px}
+.chips{display:grid;grid-template-columns:1fr;gap:8px}
+@media (min-width:440px){.chips{grid-template-columns:repeat(3,1fr)}}
+.chip{border:1.5px solid var(--line);background:var(--surface-2);border-radius:11px;padding:11px 8px;font-weight:700;font-family:var(--display);font-size:.86rem;min-height:46px}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent-hi);color:var(--accent-ink);box-shadow:0 0 12px rgba(139,92,246,.4)}
 .chip.sug:not([aria-pressed="true"]){border-style:dashed;border-color:var(--accent-hi);color:var(--accent-hi)}
 .chip.rest{grid-column:1/-1;font-weight:600;font-size:.86rem;color:var(--muted);min-height:38px;padding:7px}
+.chip.rest.sug{border-style:dashed;border-color:var(--green);color:var(--green);background:var(--green-soft)}
 
 .ex{border-top:1px solid var(--line);padding-top:11px;display:flex;flex-direction:column;gap:8px}
 .ex:first-of-type{border-top:0;padding-top:0}
@@ -299,7 +303,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
   <section id="view"></section>
   <div class="foot">
     <button class="themebtn" id="themebtn">Switch dark / light</button>
-    <span class="sync" id="foot2">Week starts Monday</span>
+    <span class="sync" id="foot2">4-day gym cycle (3 on / 1 off)</span>
   </div>
 </main>
 
@@ -307,7 +311,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
 (function(){
   /* ---------- constants ---------- */
   var DAY=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-  var MIN_GYM=4, MAX_GYM=5, PLAN_VER=2;
+  var MIN_GYM=5, MAX_GYM=6, PLAN_VER=3, ACTS_VER=2;
   /* Progressive RPG XP curve: LVL 0->1 = 1,000 kg, +250 kg added per level */
   var XP_BASE=1000, XP_STEP=250;
   var HUNTER_RANKS=[
@@ -318,40 +322,34 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
     {id:"A",name:"A-Rank",title:"Elite Raid Captain",minLvl:120},
     {id:"S",name:"S-Rank",title:"Shadow Monarch",minLvl:200}
   ];
-  var ORDER=["C","B","S","L"];
+  /* 4-day repeating cycle: C (Day 1) -> B (Day 2) -> L (Day 3) -> Rest (Day 4) -> repeat */
+  var ORDER=["C","B","L"];
   var TYPES={
-    C:{name:"Chest + Triceps",short:"Chest+Tri"},
-    B:{name:"Back + Biceps",short:"Back+Bi"},
-    S:{name:"Shoulders + Forearms",short:"Shldr+Arm"},
-    L:{name:"Legs + Abdomen",short:"Legs+Abs"},
-    X:{name:"Bonus (5th session)",short:"Bonus"}
+    C:{name:"Chest + Shoulders + Triceps",short:"Push"},
+    B:{name:"Back + Biceps + Forearms",short:"Pull"},
+    L:{name:"Legs + Abs",short:"Legs+Abs"},
+    S:{name:"Shoulders (legacy)",short:"Legacy"},
+    X:{name:"Bonus (legacy)",short:"Bonus"}
   };
   var DEFAULT_PLAN={
     C:[
       {n:"Barbell bench press",t:"4x6-8"},
       {n:"Incline dumbbell press",t:"3x8-10"},
-      {n:"Machine chest press",t:"3x10-12"},
       {n:"Cable fly",t:"3x12-15"},
+      {n:"Overhead shoulder press",t:"3x8-10"},
+      {n:"Dumbbell lateral raise",t:"4x12-15"},
       {n:"Triceps pushdown",t:"3x10-12"},
-      {n:"Overhead triceps extension",t:"3x10-12"},
-      {n:"Skull crusher",t:"3x8-10"}
+      {n:"Overhead triceps extension",t:"3x10-12"}
     ],
     B:[
       {n:"Lat pulldown",t:"4x8-10"},
       {n:"Seated cable row",t:"4x8-10"},
       {n:"One-arm dumbbell row",t:"3x10-12"},
+      {n:"Rear delt fly / face pull",t:"3x12-15"},
       {n:"Barbell curl",t:"3x8-10"},
       {n:"Hammer curl",t:"3x10-12"},
-      {n:"Incline dumbbell curl",t:"3x10-12"}
-    ],
-    S:[
-      {n:"Overhead press",t:"4x6-8"},
-      {n:"Dumbbell lateral raise",t:"4x12-15"},
-      {n:"Rear delt fly",t:"3x12-15"},
       {n:"Seated wrist curl",t:"3x15-20"},
-      {n:"Reverse wrist curl",t:"3x15-20"},
-      {n:"Reverse barbell curl",t:"3x12-15"},
-      {n:"Farmer's walk / dead hang",t:"3x45"}
+      {n:"Reverse wrist curl",t:"3x15-20"}
     ],
     L:[
       {n:"Back squat",t:"4x6-8"},
@@ -362,37 +360,29 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
       {n:"Hanging leg raise",t:"3x10-15"},
       {n:"Cable crunch",t:"3x12-15"},
       {n:"Plank (log seconds as reps)",t:"3x45"}
-    ],
-    X:[
-      {n:"Weak point: lateral raise",t:"3x15"},
-      {n:"Face pulls",t:"3x15"},
-      {n:"Russian twists",t:"3x20"},
-      {n:"Dips (chest lean)",t:"3x8-12"}
     ]
   };
   var DTYPES={
-    G:{name:"Green",when:"Normal day",what:"Gym about 5:30, study 7:30 to 9:30, then a skill (Python, hacking or editing) for 30 to 45 minutes.",study:"2 hours"},
+    G:{name:"Green",when:"Normal day",what:"Gym about 5:30, study 7:30 to 9:30, then Python for 30 to 45 minutes.",study:"2 hours"},
     Y:{name:"Yellow",when:"Tired or tense",what:"1 hour of light revision (notes or a lecture), plus a gym session or a walk if you feel like it. Skip skills.",study:"1 hour"},
     R:{name:"Red",when:"Stressed, or friends call",what:"Go roam, hang out, no guilt. Study 45 minutes before leaving (4:45 to 5:30) or after, or first thing next morning if drained.",study:"45 minutes"}
   };
   var DEFAULT_ACTS=[
     {id:"study",name:"Study (2 hrs each)",target:5,min:4},
-    {id:"gym",name:"Gym",target:4,min:4},
+    {id:"gym",name:"Gym (3 on / 1 off)",target:5,min:4},
     {id:"python",name:"Python (30-45 min)",target:3,min:3},
-    {id:"media",name:"Media club (video editing)",target:1,min:1},
-    {id:"hack",name:"Hacking practice (TryHackMe)",target:1,min:1},
     {id:"chill",name:"Outing / chilling (guilt-free)",target:2,min:2}
   ];
   var MEALS=[["B","Breakfast"],["L","Lunch"],["S","Snack"],["D","Dinner"]];
   var STXT={hit:"Target hit",min:"Minimum met",behind:"Behind"};
-  var RULE="Study can shrink (45 min on Red days) but should not vanish. Gym requires 4 core splits (max 5). Never double up missed days—move them to the next free slot.";
+  var RULE="Study can shrink (45 min on Red days) but should not vanish. Gym follows a 4-day repeating cycle: 3 workout days (Push, Pull, Legs+Abs) + 1 rest day, then restart. Never double up missed days.";
 
   function clone(o){return JSON.parse(JSON.stringify(o))}
   function guessMeal(){var h=new Date().getHours();return h<11?"B":h<16?"L":h<19?"S":"D"}
 
   /* ---------- state ---------- */
   var S={
-    wtSettings:{acts:clone(DEFAULT_ACTS),u:0},
+    wtSettings:{acts:clone(DEFAULT_ACTS),actsVer:ACTS_VER,u:0},
     wtWeeks:{},
     gtSettings:{plan:clone(DEFAULT_PLAN),planVer:PLAN_VER,goal:100,u:0},
     gtWeeks:{},
@@ -432,6 +422,26 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
     var e=document.getElementById("sync"), d=document.getElementById("sdot");
     if(e)e.textContent=t;
     if(d)d.className="dot"+(cls?" "+cls:"");
+  }
+
+  function migrateHabits(wts){
+    if(!wts||!wts.acts)return;
+    if(!wts.actsVer||wts.actsVer<ACTS_VER){
+      wts.acts=wts.acts.filter(function(a){return a.id!=="media"&&a.id!=="hack"});
+      wts.acts.forEach(function(a){
+        if(a.id==="gym"&&a.target===4){a.target=5;a.name="Gym (3 on / 1 off)"}
+      });
+      wts.actsVer=ACTS_VER;
+      lsSet("wt-settings",wts);
+    }
+  }
+  function migratePlan(gts){
+    if(!gts||!gts.plan)return;
+    if(!gts.planVer||gts.planVer<PLAN_VER){
+      gts.plan=clone(DEFAULT_PLAN);
+      gts.planVer=PLAN_VER;
+      lsSet("gt-settings",gts);
+    }
   }
 
   function saveHabitWeek(k){
@@ -479,7 +489,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
   function buildPayload(){
     return {
       app:"system-tracker",
-      v:2,
+      v:3,
       wtSettings:S.wtSettings,
       wtWeeks:S.wtWeeks,
       gtSettings:S.gtSettings,
@@ -498,7 +508,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
     var incProt=d.gtProt||(d.app==="gym-tracker"?d.prot:null);
 
     if(incWtS&&incWtS.acts&&(forceOverwrite||(incWtS.u||0)>(S.wtSettings.u||0))){
-      S.wtSettings=incWtS; lsSet("wt-settings",incWtS); changed++;
+      S.wtSettings=incWtS; migrateHabits(S.wtSettings); lsSet("wt-settings",S.wtSettings); changed++;
     }
     if(incWtW){
       Object.keys(incWtW).forEach(function(k){
@@ -510,10 +520,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
     }
     if(incGtS&&incGtS.plan&&(forceOverwrite||(incGtS.u||0)>(S.gtSettings.u||0))){
       S.gtSettings=incGtS; if(!(S.gtSettings.goal>0))S.gtSettings.goal=100;
-      if(!S.gtSettings.planVer||S.gtSettings.planVer<PLAN_VER){
-        S.gtSettings.plan=clone(DEFAULT_PLAN); S.gtSettings.planVer=PLAN_VER;
-      }
-      lsSet("gt-settings",S.gtSettings); changed++;
+      migratePlan(S.gtSettings); lsSet("gt-settings",S.gtSettings); changed++;
     }
     if(incGtW){
       Object.keys(incGtW).forEach(function(k){
@@ -613,7 +620,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
   function habitStatus(a,n){return n>=a.target?"hit":(n>=a.min?"min":"behind")}
   function setCh(s,i,c){return s.substring(0,i)+c+s.substring(i+1)}
 
-  /* ---------- gym, progressive RPG XP & hunter rank helpers ---------- */
+  /* ---------- gym, 4-day cycle, progressive RPG XP & hunter rank helpers ---------- */
   function blankGymWeek(){return {d:[null,null,null,null,null,null,null],u:0}}
   function peekGym(k){return S.gtWeeks[k]||blankGymWeek()}
   function wkGym(k){if(!S.gtWeeks[k])S.gtWeeks[k]=blankGymWeek();return S.gtWeeks[k]}
@@ -621,10 +628,32 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
     var n=0,sp={},vol=0;
     w.d.forEach(function(s){
       if(!s||!s.done)return;
-      n++; if(s.t!=="X")sp[s.t]=1;
+      n++; if(ORDER.indexOf(s.t)!==-1)sp[s.t]=1;
       Object.keys(s.log||{}).forEach(function(e){s.log[e].forEach(function(x){if(x&&x[0]>0&&x[1]>0)vol+=x[0]*x[1]})});
     });
     return {n:n,sp:sp,nsp:ORDER.filter(function(t){return sp[t]}).length,vol:vol};
+  }
+  /* 4-day repeating cycle: Day 1 (C) -> Day 2 (B) -> Day 3 (L) -> Day 4 (Rest) -> repeat */
+  function getCycleSuggestion(k,di){
+    var base=new Date(k+"T00:00:00");
+    base.setDate(base.getDate()+di);
+    for(var back=1;back<=21;back++){
+      var d=new Date(base.getTime());
+      d.setDate(d.getDate()-back);
+      var pk=key(mondayOf(d));
+      var pdi=(d.getDay()+6)%7;
+      var pw=S.gtWeeks[pk];
+      var ps=pw&&pw.d[pdi];
+      if(ps&&ORDER.indexOf(ps.t)!==-1&&(ps.done||Object.keys(ps.log||{}).length>0)){
+        if(ps.t==="C")return {type:"B",dayNum:2,name:TYPES.B.name};
+        if(ps.t==="B")return {type:"L",dayNum:3,name:TYPES.L.name};
+        if(ps.t==="L"){
+          if(back===1)return {type:"",dayNum:4,name:"Rest Day"};
+          return {type:"C",dayNum:1,name:TYPES.C.name};
+        }
+      }
+    }
+    return {type:"C",dayNum:1,name:TYPES.C.name};
   }
   function totalLifetimeVolume(){
     var vol=0;
@@ -689,9 +718,10 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
   function missingSplits(w){var st=gymStats(w);return ORDER.filter(function(t){return !st.sp[t]})}
   function gymWeekStatus(w,past){
     var st=gymStats(w);
-    if(st.n>=MAX_GYM)return st.nsp>=MIN_GYM?{c:"hit",t:"Max reached"}:{c:"min",t:"Max, "+st.nsp+"/4 splits"};
-    if(st.nsp>=MIN_GYM)return {c:"hit",t:"Splits done"};
-    if(past)return {c:"behind",t:st.nsp+"/4 splits"};
+    if(st.n>=MAX_GYM)return {c:"hit",t:"Cycle max"};
+    if(st.n>=MIN_GYM&&st.nsp>=3)return {c:"hit",t:"On track"};
+    if(st.nsp>=3)return {c:"hit",t:"3/3 splits"};
+    if(past)return {c:"behind",t:st.nsp+"/3 splits"};
     if(st.n===0)return {c:"",t:"Not started"};
     return {c:"min",t:"In progress"};
   }
@@ -699,7 +729,6 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
   function fmtVol(v){return v>=1000?(v/1000).toFixed(1)+"k kg":Math.round(v)+" kg"}
   function num(x){return x===null||x===undefined||x===""?"":String(x)}
   function setCount(s,ex){var l=(s.log&&s.log[ex.n])||[];return Math.max(setsCount(ex.t),l.length)}
-  function suggestSplit(w){var m=missingSplits(w);if(m.length)return m[0];return gymStats(w).n<MAX_GYM?"X":null}
 
   function lastSets(name,k,di){
     var keys=Object.keys(S.gtWeeks).sort().reverse();
@@ -766,7 +795,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
   }
   function toggleGymDone(k,i){
     var w=wkGym(k),s=w.d[i]; if(!s)return;
-    if(!s.done&&gymStats(w).n>=MAX_GYM){S.msg="5 is the weekly maximum. Rest and recover.";render();return}
+    if(!s.done&&gymStats(w).n>=MAX_GYM){S.msg="6 is the weekly maximum for a 3-on / 1-off cycle. Take your rest day.";render();return}
     s.done=!s.done; S.msg=""; saveGymWeek(k);
     var hw=getHabitWeek(k);
     if(hw.m.gym!==undefined){
@@ -778,7 +807,8 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
   }
   function logSet(k,i,exIdx,si,f,val){
     var w=wkGym(k),s=w.d[i]; if(!s)return;
-    var ex=S.gtSettings.plan[s.t][exIdx]; if(!ex)return;
+    var plan=S.gtSettings.plan[s.t]||DEFAULT_PLAN[s.t]||[];
+    var ex=plan[exIdx]; if(!ex)return;
     s.log=s.log||{};
     var l=s.log[ex.n]||(s.log[ex.n]=[]);
     while(l.length<=si)l.push([null,null]);
@@ -789,7 +819,8 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
   }
   function addSet(k,i,exIdx,delta){
     var w=wkGym(k),s=w.d[i]; if(!s)return;
-    var ex=S.gtSettings.plan[s.t][exIdx]; if(!ex)return;
+    var plan=S.gtSettings.plan[s.t]||DEFAULT_PLAN[s.t]||[];
+    var ex=plan[exIdx]; if(!ex)return;
     s.log=s.log||{}; var l=s.log[ex.n]||(s.log[ex.n]=[]);
     while(l.length<setsCount(ex.t))l.push([null,null]);
     if(delta>0&&l.length<12)l.push([null,null]);
@@ -827,10 +858,10 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
     }
     var out=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//System Tracker//EN",
       ev("dt","1630","[SYSTEM] Pick Day Type (Green / Yellow / Red)","Open System Tracker and select today's energy level.","MO,TU,WE,TH,FR,SA"),
-      ev("split","1700","[SYSTEM] Gym Check-in: Pick Split","Select today's training split. 4 must, 5 max.","MO,TU,WE,TH,FR,SA,SU"),
+      ev("split","1700","[SYSTEM] Gym Check-in: 4-Day Cycle","Follow your 3-on / 1-off cycle: Push, Pull, Legs+Abs, Rest.","MO,TU,WE,TH,FR,SA,SU"),
       ev("log","2130","[SYSTEM] Daily Quest & Workout Log","Tick completed quests and log your sets.","MO,TU,WE,TH,FR,SA,SU"),
       ev("prot","2145","[SYSTEM] Protein Tally","Verify today's protein intake before sleep.","MO,TU,WE,TH,FR,SA,SU"),
-      ev("rev","2000","[SYSTEM] Sunday Weekly Review","Check targets, missing splits, and plan next week.","SU"),
+      ev("rev","2000","[SYSTEM] Sunday Weekly Review","Check targets, cycle progress, and plan next week.","SU"),
       "END:VCALENDAR"].join("\r\n");
     var blob=new Blob([out],{type:"text/calendar"});
     var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="system-tracker-reminders.ics";
@@ -856,21 +887,16 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
 
     var miss=missingSplits(gw).map(function(t){return TYPES[t].short});
     if(S.offset<0){
-      out.push({c:gst.nsp>=MIN_GYM?"good":"warn",t:"Gym week: "+gst.n+" session"+(gst.n===1?"":"s")+", "+gst.nsp+"/4 splits."+(miss.length?" Missing: "+miss.join(", ")+".":"")});
+      out.push({c:gst.nsp>=3?"good":"warn",t:"Gym week: "+gst.n+" session"+(gst.n===1?"":"s")+", "+gst.nsp+"/3 splits."+(miss.length?" Missing: "+miss.join(", ")+".":"")});
     }else if(gst.n>=MAX_GYM){
-      out.push({c:"good",t:"Gym: 5/5 max sessions cleared. Rest and recover."});
-    }else if(!miss.length){
-      out.push({c:"good",t:"Gym: All 4 core splits cleared. Optional 5th session only if fresh."});
+      out.push({c:"good",t:"Gym: 6/6 max sessions cleared for the 3-on / 1-off cycle. Rest and recover."});
     }else{
-      var avail=(gw.d[ti]&&gw.d[ti].done)?left-1:left;
-      if(miss.length>avail)out.push({c:"bad",t:"Gym: Missing "+miss.join(", ")+" with "+avail+" free day"+(avail===1?"":"s")+" left. Don't double up."});
-      else if(miss.length>=avail)out.push({c:"warn",t:"Gym: Missing "+miss.join(", ")+" with "+avail+" day"+(avail===1?"":"s")+" left. Every remaining day counts."});
-      else out.push({c:"",t:"Gym remaining: "+miss.join(", ")+" ("+avail+" days left)."});
+      var cyc=getCycleSuggestion(k,ti);
+      out.push({c:cyc.type===""?"good":"",t:"4-day cycle — Today is Day "+cyc.dayNum+" of 4: "+cyc.name+"."});
     }
     if(S.offset===0){
       var run=0; for(var i=ti;i>=0;i--){if(gw.d[i]&&gw.d[i].done)run++;else break}
-      if(run>=3)out.push({c:"warn",t:run+" gym days in a row. Schedule a rest day for recovery."});
-      if(gw.d[ti]&&gw.d[ti].done&&gw.d[ti].t==="L"&&ti<6)out.push({c:"",t:"Legs & Abdomen cleared. Keep tomorrow light on lower body."});
+      if(run>=3)out.push({c:"warn",t:run+" workout days in a row. Day 4 of your cycle is a Rest day—recover before restarting Push."});
     }
     return out;
   }
@@ -921,7 +947,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
     var study=countHabitDone(hw,"study"), sa=acts.filter(function(a){return a.id==="study"})[0];
     return '<div class="stat"><b>'+hit+'/'+acts.length+'</b><span>Quests Hit</span></div>'+
            '<div class="stat"><b>'+(sa&&study>=sa.min?"Cleared":"Pending")+'</b><span>Study Min</span></div>'+
-           '<div class="stat"><b>'+gst.n+'/'+MAX_GYM+'</b><span>Gym ('+gst.nsp+'/4 splits)</span></div>'+
+           '<div class="stat"><b>'+gst.n+'/'+MAX_GYM+'</b><span>Gym ('+gst.nsp+'/3 splits)</span></div>'+
            '<div class="stat"><b>'+fmtVol(gst.vol)+'</b><span>Weekly Volume</span></div>';
   }
 
@@ -931,7 +957,8 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
       return '<div class="card"><h2>Daily Quest</h2><p class="muted">You are viewing a past week. Open the Week tab to inspect a specific day, or jump back to this week.</p><button class="btn" id="gonow">Return to Current Week</button></div>';
     }
     var hw=getHabitWeek(k), gw=peekGym(k), gst=gymStats(gw), gws=gymWeekStatus(gw,S.offset<0);
-    var isToday=S.offset===0&&di===todayIdx(), t=hw.dt[di], s=gw.d[di], sug=suggestSplit(gw);
+    var isToday=S.offset===0&&di===todayIdx(), t=hw.dt[di], s=gw.d[di];
+    var cyc=getCycleSuggestion(k,di);
     var out='';
 
     if(isToday){
@@ -944,11 +971,11 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
     // Hunter Rank, Volume Level & Progressive XP Bar
     out+='<div class="card xpcard" id="xpbox">'+xpCardInner()+'</div>';
 
-    // Quick status strip: Protein + Splits
+    // Quick status strip: Protein + 4-Day Cycle
     var ptot=ptotal(pday(pkey(0))), pg=pgoal();
     out+='<div class="qstrip">';
     out+='<button class="qbox" id="jump-prot"><span class="ql">Protein Today</span><span class="qv">'+ptot+' / '+pg+' g</span><div class="bar"><i style="width:'+Math.min(100,ptot/pg*100)+'%;'+(ptot>=pg?'background:var(--green)':'')+'"></i></div></button>';
-    out+='<div class="qbox"><span class="ql">Weekly Splits ('+gst.n+'/'+MAX_GYM+')</span><span class="qv">'+gst.nsp+'/4 Core</span><div class="bar"><i style="width:'+Math.min(100,gst.n/MAX_GYM*100)+'%"></i><b style="left:calc('+(MIN_GYM/MAX_GYM*100)+'% - 1px)"></b></div></div>';
+    out+='<div class="qbox"><span class="ql">Weekly Gym ('+gst.n+'/'+MAX_GYM+')</span><span class="qv">Day '+cyc.dayNum+'/4 · '+(cyc.type?TYPES[cyc.type].short:'Rest')+'</span><div class="bar"><i style="width:'+Math.min(100,gst.n/MAX_GYM*100)+'%"></i><b style="left:calc('+(MIN_GYM/MAX_GYM*100)+'% - 1px)"></b></div></div>';
     out+='</div>';
 
     // Day Type Card
@@ -967,19 +994,30 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
     });
     out+='</ul></div>';
 
-    // Training Dungeon (Gym Split + Exercise Logger)
-    out+='<div class="card"><div class="barhead"><h2>Training Dungeon</h2><span class="pill '+gws.c+'">'+gst.n+'/'+MAX_GYM+' · '+gws.t+'</span></div>';
-    out+='<div class="splits">'+ORDER.map(function(c){return '<div class="sp'+(gst.sp[c]?' on':'')+'">'+TYPES[c].short+'</div>'}).join("")+'</div>';
-    out+='<p class="muted">'+(s?'Active split: <b>'+TYPES[s.t].name+'</b>.':'Select today\'s split.'+(sug?' Suggested: <b>'+TYPES[sug].name+'</b>.':''))+'</p>';
+    // Training Dungeon (4-Day Repeating Cycle: 3 Workout + 1 Rest)
+    out+='<div class="card"><div class="barhead"><h2>Training Dungeon · 4-Day Cycle</h2><span class="pill '+gws.c+'">Day '+cyc.dayNum+'/4 · '+gst.n+'/'+MAX_GYM+' wk</span></div>';
+    var cycleSteps=[
+      {day:1,t:"C",lbl:"Push"},
+      {day:2,t:"B",lbl:"Pull"},
+      {day:3,t:"L",lbl:"Legs+Abs"},
+      {day:4,t:"",lbl:"Rest"}
+    ];
+    out+='<div class="splits">'+cycleSteps.map(function(cs){
+      var isDone=(cs.t&&s&&s.t===cs.t&&s.done)||(!s&&cs.day<cyc.dayNum);
+      var isNext=(!s&&cs.day===cyc.dayNum)||(s&&!s.done&&s.t===cs.t);
+      return '<div class="sp'+(isDone?' on':'')+(isNext?' next':'')+'"><small>Day '+cs.day+'</small>'+cs.lbl+'</div>';
+    }).join("")+'</div>';
+    var splitName=s?(TYPES[s.t]?TYPES[s.t].name:s.t):"";
+    out+='<p class="muted">'+(s?'Active split: <b>'+splitName+'</b>.':'Cycle Day '+cyc.dayNum+' of 4 — Suggested: <b>'+cyc.name+'</b>.')+'</p>';
     out+='<div class="chips">';
-    ORDER.concat(["X"]).forEach(function(c){
-      out+='<button class="chip'+(sug===c?' sug':'')+'" data-type="'+c+'" aria-pressed="'+(!!s&&s.t===c)+'">'+TYPES[c].name+'</button>';
+    ORDER.forEach(function(c){
+      out+='<button class="chip'+(cyc.type===c?' sug':'')+'" data-type="'+c+'" aria-pressed="'+(!!s&&s.t===c)+'">'+TYPES[c].name+'</button>';
     });
-    out+='<button class="chip rest" data-type="" aria-pressed="false">'+(s?'Clear split (Rest day)':'Rest day')+'</button></div></div>';
+    out+='<button class="chip rest'+(!s&&cyc.type===""?' sug':'')+'" data-type="" aria-pressed="false">'+(s?'Clear split (Rest day)':(cyc.type===""?'Day 4: Rest Day (Recommended)':'Rest day'))+'</button></div></div>';
 
     if(s){
-      var plan=S.gtSettings.plan[s.t]||[];
-      var ex='<div class="card"><h2>'+TYPES[s.t].name+'</h2>';
+      var plan=S.gtSettings.plan[s.t]||DEFAULT_PLAN[s.t]||[];
+      var ex='<div class="card"><h2>'+splitName+'</h2>';
       plan.forEach(function(e,ei){
         var l=(s.log&&s.log[e.n])||[], cnt=setCount(s,e), last=lastSets(e.n,k,di);
         ex+='<div class="ex"><div class="exhead"><span class="exname">'+h(e.n)+'</span><span class="target">'+h(e.t.replace("x"," × "))+'</span></div>';
@@ -1012,13 +1050,14 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
     });
     out+='</tbody></table></div><p class="muted">Tap Day Type to cycle G / Y / R.</p></div>';
 
-    out+='<div class="card"><div class="barhead"><h2>Gym Split Planner</h2><span class="pill '+gws.c+'">'+gst.n+'/'+MAX_GYM+' · '+gws.t+'</span></div>';
+    out+='<div class="card"><div class="barhead"><h2>Gym Split Planner (3 On / 1 Off)</h2><span class="pill '+gws.c+'">'+gst.n+'/'+MAX_GYM+' · '+gws.t+'</span></div>';
     if(S.msg)out+='<div class="tip warn">'+h(S.msg)+'</div>';
     out+='<ul class="days">';
     for(var j=0;j<7;j++){
       var s=gw.d[j];
       out+='<li class="day'+(j===ti?' today':'')+'"><span class="dl">'+DAY[j]+'<small>'+fmt(dayDate(j))+'</small></span><select data-sel="'+j+'"><option value="">Rest</option>';
-      ORDER.concat(["X"]).forEach(function(c){out+='<option value="'+c+'"'+(s&&s.t===c?' selected':'')+'>'+(c==="X"?"Bonus":TYPES[c].name)+'</option>'});
+      ORDER.forEach(function(c){out+='<option value="'+c+'"'+(s&&s.t===c?' selected':'')+'>'+TYPES[c].name+'</option>'});
+      if(s&&ORDER.indexOf(s.t)===-1)out+='<option value="'+h(s.t)+'" selected>'+(TYPES[s.t]?TYPES[s.t].name:h(s.t))+'</option>';
       out+='</select><button class="g-check" data-done="'+j+'" aria-pressed="'+(!!s&&s.done)+'"'+(s?'':' disabled')+'>'+(s&&s.done?'✓':'')+'</button><button class="open" data-open="'+j+'">Log</button></li>';
     }
     out+='</ul></div>';
@@ -1085,10 +1124,10 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
     }
     out+='</div>';
 
-    out+='<div class="card"><h2>Gym Consistency</h2>';
+    out+='<div class="card"><h2>Gym Consistency (3 On / 1 Off)</h2>';
     if(!grows.length)out+='<p class="muted">Completed gym weeks appear here.</p>';
     else{
-      out+='<div class="legend"><span class="l1">Must (1-4)</span><span class="l2">Bonus (5th)</span><span>Empty</span></div><div class="hist">';
+      out+='<div class="legend"><span class="l1">Target (1-5)</span><span class="l2">6th (Cycle)</span><span>Empty</span></div><div class="hist">';
       grows.forEach(function(r){
         var cells=''; for(var i=0;i<MAX_GYM;i++)cells+='<i class="'+(i<r.st.n?(i<MIN_GYM?'hit':'max'):'')+'"></i>';
         out+='<div class="hrow"><span>'+r.label+'</span><span class="hbar">'+cells+'</span><span>'+r.st.n+'/'+MAX_GYM+'</span></div>';
@@ -1099,7 +1138,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
 
     var rec=records(), any=false;
     out+='<div class="card"><h2>Strength Records</h2>';
-    ORDER.concat(["X"]).forEach(function(t){
+    ORDER.forEach(function(t){
       var items=(S.gtSettings.plan[t]||[]).filter(function(e){return rec[e.n]});
       if(!items.length)return;
       any=true; out+='<h3 style="margin-top:4px">'+TYPES[t].name+'</h3><div>';
@@ -1145,13 +1184,13 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
     }
     out+='</div>';
 
-    out+='<div class="card plan"><h2>Workout Splits</h2>';
+    out+='<div class="card plan"><h2>Workout Splits (4-Day Cycle)</h2>';
     if(!S.editPlan){
-      out+='<p class="muted">'+ORDER.concat(["X"]).map(function(c){return '<b>'+TYPES[c].name+':</b> '+S.gtSettings.plan[c].map(function(e){return h(e.n)}).join(", ")}).join("<br><br>")+'</p><div class="btnrow"><button class="btn ghost" id="editP">Edit Exercises</button></div>';
+      out+='<p class="muted">'+ORDER.map(function(c){return '<b>'+TYPES[c].name+':</b> '+(S.gtSettings.plan[c]||[]).map(function(e){return h(e.n)}).join(", ")}).join("<br><br>")+'<br><br><b>Day 4:</b> Rest &amp; Recovery (then restart cycle)</p><div class="btnrow"><button class="btn ghost" id="editP">Edit Exercises</button></div>';
     }else{
       out+='<p class="muted">One exercise per line: <b>Name | sets x reps</b> (e.g. Barbell bench press | 4x6-8).</p>';
-      ORDER.concat(["X"]).forEach(function(c){
-        out+='<label for="pl-'+c+'">'+TYPES[c].name+'</label><textarea id="pl-'+c+'" data-plan="'+c+'" spellcheck="false">'+h(S.gtSettings.plan[c].map(function(e){return e.n+" | "+e.t}).join("\n"))+'</textarea>';
+      ORDER.forEach(function(c){
+        out+='<label for="pl-'+c+'">'+TYPES[c].name+'</label><textarea id="pl-'+c+'" data-plan="'+c+'" spellcheck="false">'+h((S.gtSettings.plan[c]||[]).map(function(e){return e.n+" | "+e.t}).join("\n"))+'</textarea>';
       });
       out+='<div class="btnrow"><button class="btn" id="saveP">Done</button><button class="btn ghost" id="resetP">Reset Default</button></div>';
     }
@@ -1264,18 +1303,18 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600;min
   (function loadLocal(){
     var th=lsGet("lt-theme"); if(th==="light"||th==="dark")document.documentElement.setAttribute("data-theme",th);
     var cfg=lsGet("lt-gh-cfg"); if(cfg&&typeof cfg==="object")S.gh=Object.assign(S.gh,cfg);
-    var wts=lsGet("wt-settings"); if(wts&&wts.acts)S.wtSettings=wts;
+    var wts=lsGet("wt-settings");
+    if(wts&&wts.acts){
+      S.wtSettings=wts;
+      migrateHabits(S.wtSettings);
+    }
     var gts=lsGet("gt-settings");
     if(gts&&gts.plan){
       S.gtSettings=gts;
-      if(!S.gtSettings.planVer||S.gtSettings.planVer<PLAN_VER){
-        S.gtSettings.plan=clone(DEFAULT_PLAN);
-        S.gtSettings.planVer=PLAN_VER;
-        lsSet("gt-settings",S.gtSettings);
-      }
+      migratePlan(S.gtSettings);
     }
     if(!(S.gtSettings.goal>0))S.gtSettings.goal=100;
-    ORDER.concat(["X"]).forEach(function(c){if(!S.gtSettings.plan[c])S.gtSettings.plan[c]=clone(DEFAULT_PLAN[c])});
+    ORDER.forEach(function(c){if(!S.gtSettings.plan[c])S.gtSettings.plan[c]=clone(DEFAULT_PLAN[c])});
     try{
       for(var i=0;i<localStorage.length;i++){
         var n=localStorage.key(i);
